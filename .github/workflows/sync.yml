@@ -1,0 +1,63 @@
+name: Sync Telegram sticker set
+
+on:
+  workflow_call:
+    inputs:
+      manifest:
+        required: true
+        type: string
+      dry_run:
+        required: false
+        default: false
+        type: boolean
+      framework_repository:
+        required: false
+        default: ""
+        type: string
+      channel:
+        required: false
+        default: ""
+        type: string
+    secrets:
+      TELEGRAM_BOT_TOKEN:
+        required: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.framework_repository || format('{0}/telegram-sticker-sync', github.repository_owner) }}
+          ref: main
+          path: .telegram-sticker-sync
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install synchronizer
+        working-directory: .telegram-sticker-sync
+        run: python -m pip install .
+
+      - name: Sync
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_STICKER_CHANNEL: ${{ inputs.channel }}
+          STICKER_MANIFEST: ${{ inputs.manifest }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=("$STICKER_MANIFEST")
+          if [ -n "$TELEGRAM_STICKER_CHANNEL" ]; then
+            args+=("--channel" "$TELEGRAM_STICKER_CHANNEL")
+          fi
+          if [ "$DRY_RUN" = "true" ]; then
+            args+=("--dry-run")
+          else
+            args+=("--apply")
+          fi
+          telegram-sticker-sync "${args[@]}"

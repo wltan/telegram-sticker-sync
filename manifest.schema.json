@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Telegram Sticker Sync manifest",
+  "type": "object",
+  "required": ["owner_user_id", "name", "title", "stickers"],
+  "properties": {
+    "owner_user_id": {"type": "integer"},
+    "channel": {
+      "description": "Optional @channel_username or numeric Telegram chat ID",
+      "oneOf": [{"type": "string"}, {"type": "integer"}]
+    },
+    "name": {"type": "string"},
+    "title": {"type": "string", "minLength": 1, "maxLength": 64},
+    "type": {"enum": ["regular", "mask", "custom_emoji"], "default": "regular"},
+    "needs_repainting": {"type": "boolean", "default": false},
+    "stickers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "file", "format", "emojis"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "file": {"type": "string"},
+          "format": {"enum": ["static", "animated", "video"]},
+          "emojis": {"type": "array", "minItems": 1, "maxItems": 20, "items": {"type": "string"}},
+          "keywords": {"type": "array", "maxItems": 20, "items": {"type": "string"}}
+        }
+      }
+    }
+  }
+}
